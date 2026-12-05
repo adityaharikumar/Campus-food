@@ -1,0 +1,189 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign In — Campus Food</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#080809',
+        'on-surface': '#F0F0F4',
+        'surface-container-low': '#101013',
+        'surface-container': '#18181C',
+        'surface-container-high': '#222228',
+        'on-surface-variant': '#C0C0CC',
+        'outline': '#34343C',
+        'outline-variant': '#27272E',
+        'primary': '#00C8D4',
+        'on-primary': '#080809',
+        'primary-container': '#00363A',
+        'on-primary-container': '#7AF4FF',
+        'success': '#22C55E',
+        'on-success': '#080809',
+        'success-container': '#0B2E1A',
+        'on-success-container': '#86EFAC',
+        'warning': '#F59E0B',
+        'on-warning': '#080809',
+        'warning-container': '#301E04',
+        'on-warning-container': '#FCD34D',
+        'error': '#EF4444',
+        'on-error': '#080809',
+        'error-container': '#3B0D0D',
+        'on-error-container': '#FCA5A5',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '10px',
+        'lg': '12px',
+        'xl': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Geist"', 'sans-serif'],
+        'headline': ['"Geist"', 'sans-serif'],
+        'title': ['"Geist"', 'sans-serif'],
+        'body': ['"Geist"', 'sans-serif'],
+        'label': ['"Geist"', 'sans-serif'],
+        'mono': ['"Geist Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '48px', letterSpacing: '-0.02em', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.02em', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.02em', fontWeight: '600' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.015em', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.01em', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.01em', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0em', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0em', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0em', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0em', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.01em', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.02em', fontWeight: '500' }],
+        'mono-lg': ['40px', { lineHeight: '44px', letterSpacing: '0.08em', fontWeight: '700' }],
+        'mono-lg-mobile': ['32px', { lineHeight: '36px', letterSpacing: '0.08em', fontWeight: '700' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0.02em', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col lg:grid lg:grid-cols-12 bg-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Left: Clerk-Compatible Email Sign-In Panel (Prioritized on Mobile) -->
+    <main class="lg:col-span-5 flex flex-col justify-center px-gutter-md sm:px-gutter-xl py-gutter-xl">
+      <div class="w-full max-w-sm mx-auto flex flex-col gap-gutter-lg">
+
+        <!-- Brand Mark & Helpful Copy -->
+        <header class="flex flex-col gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="w-10 h-10 rounded-lg bg-primary-container border border-primary/40 flex items-center justify-center text-primary">
+              <span class="material-symbols-outlined text-headline-md" aria-hidden="true">restaurant</span>
+            </span>
+            <span class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Campus Food</span>
+          </div>
+          <p class="text-body-lg text-on-surface-variant" data-design-text-token="body-lg">Order ahead from your campus canteen.</p>
+        </header>
+
+        <!-- Sign-In Card -->
+        <section aria-label="Sign in form" class="bg-surface-container border border-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+          <div class="flex flex-col gap-1">
+            <h1 class="font-headline text-title-lg text-on-surface" data-design-text-token="title-lg">Sign in</h1>
+            <p class="text-body-md text-on-surface-variant" data-design-text-token="body-md">Use your campus email to continue.</p>
+          </div>
+
+          <form onsubmit="handleSignIn(event)" class="flex flex-col gap-gutter-md">
+            <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-lg text-on-surface" data-design-text-token="label-lg">Email address</span>
+              <div class="relative flex items-center">
+                <span class="material-symbols-outlined absolute left-3 text-on-surface-variant text-title-lg pointer-events-none" aria-hidden="true">mail</span>
+                <input id="email-input" type="email" required value="arjun.mehta@campus.edu.in" placeholder="you@campus.edu.in" inputmode="email" autocomplete="email" class="min-h-[44px] w-full rounded bg-surface-container-low border border-outline pl-10 pr-3 py-2.5 text-body-lg text-on-surface placeholder:text-on-surface-variant/60 focus:border-primary focus:ring-2 focus:ring-primary focus:outline-none">
+              </div>
+              <span class="text-label-md text-on-surface-variant" data-design-text-token="label-md">Students, kitchen staff, and admins sign in here.</span>
+            </label>
+
+            <button type="submit" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full min-h-[48px] px-5 py-3 rounded bg-primary text-on-primary font-label flex items-center justify-center gap-2 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface">
+              <span class="font-title text-title-md" data-design-text-token="title-md">Continue with email</span>
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">arrow_forward</span>
+            </button>
+          </form>
+
+          <!-- Workspace Routing Quick Links (Role Preview) -->
+          <div class="border-t border-outline-variant pt-3 flex flex-col gap-2">
+            <span class="text-label-md text-on-surface-variant" data-design-text-token="label-md">Assigned workspace after login:</span>
+            <div class="grid grid-cols-3 gap-2">
+              <a href="../todays-menu-desktop/TodaysMenuDesktop.html" class="min-h-[44px] px-2 py-2 rounded bg-surface-container-high border border-outline-variant hover:border-primary text-center flex items-center justify-center text-label-md text-on-surface font-label focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                <span data-design-text-token="label-md">Student</span>
+              </a>
+              <a href="../kitchen-board/KitchenBoard.html" class="min-h-[44px] px-2 py-2 rounded bg-surface-container-high border border-outline-variant hover:border-primary text-center flex items-center justify-center text-label-md text-on-surface font-label focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                <span data-design-text-token="label-md">Kitchen</span>
+              </a>
+              <a href="../admin-dashboard/AdminMenuCapacity.html" class="min-h-[44px] px-2 py-2 rounded bg-surface-container-high border border-outline-variant hover:border-primary text-center flex items-center justify-center text-label-md text-on-surface font-label focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                <span data-design-text-token="label-md">Admin</span>
+              </a>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+
+    <!-- Right: Single Canteen Food Photograph (Desktop Only) -->
+    <aside class="hidden lg:block lg:col-span-7 p-gutter-lg">
+      <div class="w-full h-full min-h-[600px] rounded-xl overflow-hidden border border-outline-variant bg-surface-container">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrCEIBbMGukEZlGhlwkvEcFD6mU6WpSKHm7IudNBZhHvwI7j6pJYTM1sw-EixtOCSoQmsvHxIBYdhzCgf3DryXtLrXEibJJSAk4UqUwlC46mA1E0VnjMI4KMU_lYV7eQHzJkg12GRLkdW9vRlkr79vwTGje88VQmf2J-9MQErMSHUF-KgIRhWEHaFie8HQNgM14CdDuJZYqoBjM36pzHyOVHhahORb3mj7WX2zgx4adnTVo99P9294Wc" alt="Masala dosa, filter coffee, and sambar at Main Canteen" class="w-full h-full object-cover">
+      </div>
+    </aside>
+
+  </div>
+
+  <script>
+    function handleSignIn(e) {
+      e.preventDefault();
+      const email = (document.getElementById('email-input').value || '').toLowerCase();
+      if (email.includes('kitchen') || email.includes('staff')) {
+        window.location.href = '../kitchen-board/KitchenBoard.html';
+      } else if (email.includes('admin')) {
+        window.location.href = '../admin-dashboard/AdminMenuCapacity.html';
+      } else {
+        window.location.href = '../todays-menu-desktop/TodaysMenuDesktop.html';
+      }
+    }
+  </script>
+
+
+</body></html>

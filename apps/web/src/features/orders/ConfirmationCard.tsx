@@ -1,0 +1,6 @@
+import type { Order } from '../../shared/types';
+import { icon, money } from '../../lib/format';
+
+export function ConfirmationCard({ order, onBack }: { order: Order; onBack: () => void }) {
+  return <main className="app-shell centered"><section className="confirmation panel" aria-live="polite"><div className="brand-line"><span className="brand-mark">{icon('restaurant')}</span><strong>Campus Food</strong></div><div className="success-icon">{icon('check')}</div><p className="eyebrow success">ORDER CONFIRMED</p><h1>Your lunch is reserved.</h1><p className="muted">Show this code at the counter after your order is ready.</p><div className="pickup-grid"><div><span className="label">PICKUP WINDOW</span><strong>{order.slot.label}</strong></div><div><span className="label">COLLECT AT</span><strong>{order.counter}</strong></div></div><div className="pickup-code"><span className="label">PICKUP CODE</span><strong>{order.pickupCode}</strong></div><div className="confirmation-footer"><span>{order.items.map((item) => `${item.quantity}x ${item.name}`).join(', ')}</span><strong>{money(order.totalPaise)}</strong></div><button className="button secondary" onClick={onBack}>Back to today's menu</button></section></main>;
+}

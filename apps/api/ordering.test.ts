@@ -1,0 +1,57 @@
+import {describe,it,expect} from 'vitest';
+import request from 'supertest';
+import {createStore} from './db/store.js';
+import {createApp} from './app.js';
+const make=()=>createApp({mode:'memory',reason:'test'},createStore('memory'));
+const login=async(app:ReturnType<typeof make>,email:string,role='student')=>{
+  const agent=request.agent(app);
+  expect((await agent.post('/api/session/login').send({email,role})).status).toBe(201);
+  return agent;
+};
+const cart={slotId:'slot-1240',items:[{id:'coffee',quantity:1}]};
+type Client=Awaited<ReturnType<typeof login>>;
+const checkout=(client:Client,key:string,body=cart)=>client.post('/api/orders').set('Idempotency-Key',key).send(body);
+describe('Reservation boundaries',()=>{
+  it('requires a session and separates orders by account, including cancellation and checkout keys',async()=>{
+    const app=make(),anon=request(app);
+    expect((await anon.get('/api/orders/mine')).status).toBe(401);
+    const a=await login(app,'a@campus.test'),b=await login(app,'b@campus.test');
+    const [first,second]=await Promise.all([checkout(a,'same'),checkout(b,'same')]);
+    expect([first.status,second.status]).toEqual([201,201]);
+    expect(second.body.id).not.toBe(first.body.id);
+    expect((await b.get('/api/orders/mine')).body.orders.map((o:{id:string})=>o.id)).toEqual([second.body.id]);
+    expect((await b.post('/api/orders/'+first.body.id+'/cancel')).status).toBe(404);
+    expect((await a.post('/api/orders/'+first.body.id+'/cancel')).status).toBe(200);
+    expect((await a.post('/api/orders/'+first.body.id+'/cancel')).status).toBe(409);
+  });
+  it('keeps counters unchanged after invalid cart lines and rejects duplicate items',async()=>{
+    const app=make(),a=await login(app,'a@campus.test');
+    const before=(await a.get('/api/menu')).body;
+    expect((await checkout(a,'unknown',{...cart,items:[...cart.items,{id:'missing',quantity:1}]})).status).toBe(409);
+    expect((await checkout(a,'dup',{...cart,items:[...cart.items,...cart.items]})).status).toBe(400);
+    expect((await a.get('/api/menu')).body).toEqual(before);
+  });
+  it('reserves the last serving once under concurrent demand',async()=>{
+    const app=make(),admin=await login(app,'admin@campus.test','admin'),a=await login(app,'a@campus.test');
+    await admin.post('/api/admin/menu/coffee/stock').send({remaining:1}).expect(200);
+    const before=(await a.get('/api/menu')).body.slots.find((s:{id:string})=>s.id===cart.slotId).reserved;
+    const result=await Promise.all(Array.from({length:20},(_,i)=>checkout(a,String(i))));
+    expect(result.filter(r=>r.status===201)).toHaveLength(1);
+    expect(result.filter(r=>r.status===409)).toHaveLength(19);
+    const menu=(await a.get('/api/menu')).body;
+    expect(menu.menu.find((i:{id:string})=>i.id==='coffee').remaining).toBe(0);
+    expect(menu.slots.find((s:{id:string})=>s.id===cart.slotId).reserved).toBe(before+1);
+  });
+  it('exposes the code to the owner and verifies one paid pickup',async()=>{
+    const app=make(),a=await login(app,'a@campus.test'),k=await login(app,'k@campus.test','kitchen');
+    const order=(await checkout(a,'pickup')).body;
+    const url='/api/kitchen/orders/'+order.id+'/status';
+    const queued=(await k.get('/api/kitchen/orders')).body.orders.find((o:{id:string})=>o.id===order.id);
+    expect(queued.pickupCode).toBe('');
+    for(const action of ['start','ready']) await k.post(url).send({action}).expect(200);
+    await k.post(url).send({action:'collect',paid:true,pickupCode:'wrong'}).expect(409);
+    await k.post(url).send({action:'collect',paid:false,pickupCode:order.pickupCode}).expect(400);
+    await k.post(url).send({action:'collect',paid:true,pickupCode:order.pickupCode}).expect(200);
+    await k.post(url).send({action:'collect',paid:true,pickupCode:order.pickupCode}).expect(409);
+  });
+});
