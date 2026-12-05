@@ -77,6 +77,7 @@ Establish the shared contracts package, configure the transaction-capable develo
 ## Session Notes
 
 | 2026-12-05 | Implemented specification slice for pay-later balances, student dues, partial counter receipts, versioned kitchen ETA updates and pickup PIN labeling | `npm.cmd run typecheck` passed; `npm.cmd test` passed 11/11 after elevated Vitest run | Hosted payment links, QR rendering, cancellation review workflow and operational closeout reporting remain planned |
+| 2026-12-05 | Completed a second specification audit and implemented meal/vegetarian/allergen filtering, explicit payment choice, order detail/timeline recovery, cancellation requests, issue reporting, payment links and webhook settlement, admin slot pause/cancellation/closeout, packed-item readiness, ETA capture and version checks | `npm.cmd run typecheck` passed; `npm.cmd test` passed 14/14; `npm.cmd run build` passed | Provider signature verification, QR image rendering, staff issue inbox and real notification delivery still require production integrations |
 
 | Date | Change | Evidence | Next action |
 | --- | --- | --- | --- |
