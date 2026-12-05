@@ -12,7 +12,7 @@ export class MemoryStore implements Store {
   async slots(){return structuredClone(this.slotData.filter(slot=>slot.closesAt! > new Date().toISOString()));}
   async mine(owner:string){return structuredClone(this.orders.filter(o=>o.ownerId===owner).slice(0,100));}
   async kitchen(){return structuredClone(this.orders.filter(o=>active.includes(o.status)).slice().reverse().slice(0,100));}
-  async createOrder(user:User,items:Line[],slotId:string,key:string,fingerprint:string){
+  async createOrder(user:User,items:Line[],slotId:string,key:string,fingerprint:string,paymentChoice='pay_later'){
     const attempt=JSON.stringify([user.id,key]);
     const previous=this.attempts.get(attempt);
     if(previous) return replay(previous,fingerprint);
@@ -26,7 +26,7 @@ export class MemoryStore implements Store {
     }
     for(const line of lines) this.menuData.find(p=>p.id===line.id)!.remaining-=line.quantity;
     slot.reserved++;
-    const order=newOrder(user,slot,lines,key,fingerprint);
+    const order=newOrder(user,slot,lines,key,fingerprint); if(paymentChoice==='pay_at_counter'){order.balancePaise=0;order.paymentStatus='paid';}
     this.orders.unshift(order);
     this.attempts.set(attempt,order);
     return structuredClone(order);
@@ -40,11 +40,17 @@ export class MemoryStore implements Store {
     for(const line of order.items) this.menuData.find(p=>p.id===line.id)!.remaining+=line.quantity;
     return structuredClone(order);
   }
-  async transition(id:string,status:OrderStatus,code?:string){
+  async transition(id:string,status:OrderStatus,code?:string,expectedVersion?:number,eta?:string){
     const order=this.orders.find(o=>o.id===id);
-    if(!order || order.status!==prior[status] || (status==='collected' && order.pickupCode!==code)) return invalidState();
+    if(!order || order.status!==prior[status] || (expectedVersion!==undefined&&order.version!==expectedVersion) || (status==='collected' && order.pickupCode!==code)) return invalidState();
     order.status=status;
+    order.version+=1; order.lastKitchenUpdate=new Date().toISOString(); if(eta) order.expectedReadyAt=eta;
     return structuredClone(order);
+  }
+  async dues(owner:string){return structuredClone(this.orders.filter(o=>o.ownerId===owner&&o.balancePaise>0));}
+  async receipt(orderId:string,amountPaise:number,_actor:string,_reference:string){
+    const order=this.orders.find(o=>o.id===orderId); if(!order) return notFound(); if(amountPaise<1||amountPaise>order.balancePaise) return {code:'PAYMENT_EXCEEDS_BALANCE',message:'Payment exceeds the open balance.'};
+    order.balancePaise-=amountPaise; order.paymentStatus=order.balancePaise===0?'paid':'partially_paid'; return structuredClone(order);
   }
   async stock(id:string,remaining:number){
     const item=this.menuData.find(p=>p.id===id);

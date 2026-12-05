@@ -12,9 +12,9 @@ export const seedSlots: Slot[] = [
   { id: 'slot-1240', label: '12:40 - 1:00', capacity: 20, reserved: 8 },
 ];
 export const seedOrders: Order[] = [
-  { id: 'CF-1842', student: 'Arjun Mehta', status: 'preparing', totalPaise: 11500, slot: seedSlots[0], counter: 'Counter 1', pickupCode: '7K4M', createdAt: '11:42 AM', items: [{ ...seedMenu[0], quantity: 1 }, { ...seedMenu[3], quantity: 1 }] },
-  { id: 'CF-1841', student: 'Nisha Rao', status: 'confirmed', totalPaise: 12000, slot: seedSlots[1], counter: 'Counter 1', pickupCode: '3P9Q', createdAt: '11:38 AM', items: [{ ...seedMenu[1], quantity: 1 }] },
-  { id: 'CF-1839', student: 'Kabir Singh', status: 'ready', totalPaise: 6500, slot: seedSlots[0], counter: 'Counter 1', pickupCode: 'A2T8', createdAt: '11:30 AM', items: [{ ...seedMenu[2], quantity: 1 }] },
+  { id: 'CF-1842', student: 'Arjun Mehta', status: 'preparing', totalPaise: 11500, balancePaise: 11500, paymentStatus: 'due', dueAt: '2027-01-19T09:00:00+05:30', version: 0, slot: seedSlots[0], counter: 'Counter 1', pickupCode: '7K4M', createdAt: '11:42 AM', items: [{ ...seedMenu[0], quantity: 1 }, { ...seedMenu[3], quantity: 1 }] },
+  { id: 'CF-1841', student: 'Nisha Rao', status: 'confirmed', totalPaise: 12000, balancePaise: 12000, paymentStatus: 'due', dueAt: '2027-01-19T09:00:00+05:30', version: 0, slot: seedSlots[1], counter: 'Counter 1', pickupCode: '3P9Q', createdAt: '11:38 AM', items: [{ ...seedMenu[1], quantity: 1 }] },
+  { id: 'CF-1839', student: 'Kabir Singh', status: 'ready', totalPaise: 6500, balancePaise: 6500, paymentStatus: 'due', dueAt: '2027-01-19T09:00:00+05:30', version: 0, slot: seedSlots[0], counter: 'Counter 1', pickupCode: 'A2T8', createdAt: '11:30 AM', items: [{ ...seedMenu[2], quantity: 1 }] },
 ];
 
 export function demoSlots():Slot[] {

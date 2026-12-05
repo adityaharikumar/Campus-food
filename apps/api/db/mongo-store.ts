@@ -15,7 +15,7 @@ export class MongoStore implements Store {
   slots(){return Slots.find({closesAt:{$gt:new Date().toISOString()}},fields).sort({closesAt:1}).limit(48).lean<Slot[]>().exec();}
   mine(ownerId:string){return Orders.find({ownerId},fields).sort({createdAt:-1}).limit(100).lean<Order[]>().exec();}
   kitchen(){return Orders.find({status:{$in:active}},fields).sort({createdAt:1}).limit(100).lean<Order[]>().exec();}
-  async createOrder(user:User,items:Line[],slotId:string,key:string,fingerprint:string){
+  async createOrder(user:User,items:Line[],slotId:string,key:string,fingerprint:string,paymentChoice='pay_later'){
     const lookup={ownerId:user.id,checkoutKey:key};
     try{
       return await transaction(async session=>{
@@ -31,7 +31,7 @@ export class MongoStore implements Store {
           if(!product) throw new Rejected(stockChanged());
           lines.push({...product,quantity:line.quantity});
         }
-        const order=newOrder(user,slot,lines,key,fingerprint);
+        const order=newOrder(user,slot,lines,key,fingerprint); if(paymentChoice==='pay_at_counter'){order.balancePaise=0;order.paymentStatus='paid';}
         await Orders.create([order],{session});
         return order;
       });
@@ -59,9 +59,15 @@ export class MongoStore implements Store {
       return order;
     });
   }
-  async transition(id:string,status:OrderStatus,code?:string){
-    const filter={id,status:prior[status],...(status==='collected'?{pickupCode:code}:{})};
-    return await Orders.findOneAndUpdate(filter,{$set:{status}},{new:true,projection:fields}).lean<Order>() ?? invalidState();
+  async transition(id:string,status:OrderStatus,code?:string,expectedVersion?:number,eta?:string){
+    const filter={id,status:prior[status],...(status==='collected'?{pickupCode:code}:{}),...(expectedVersion===undefined?{}:{version:expectedVersion})};
+    return await Orders.findOneAndUpdate(filter,{$set:{status,lastKitchenUpdate:new Date().toISOString(),...(eta?{expectedReadyAt:eta}:{})},$inc:{version:1}},{new:true,projection:fields}).lean<Order>() ?? invalidState();
+  }
+  async dues(owner:string){return Orders.find({ownerId:owner,balancePaise:{$gt:0}},fields).sort({createdAt:-1}).lean<Order[]>().exec();}
+  async receipt(orderId:string,amountPaise:number,_actor:string,_reference:string){
+    const order=await Orders.findOneAndUpdate({id:orderId,balancePaise:{$gte:amountPaise,$gt:0}},{$inc:{balancePaise:-amountPaise}},{new:true,projection:fields}).lean<Order>();
+    if(order){const paymentStatus=order.balancePaise===0?'paid':'partially_paid'; const updated=await Orders.findOneAndUpdate({id:order.id},{$set:{paymentStatus}},{new:true,projection:fields}).lean<Order>(); return updated ?? invalidState();}
+    return (await Orders.exists({id:orderId}))?{code:'PAYMENT_EXCEEDS_BALANCE',message:'Payment exceeds the open balance.'}:notFound();
   }
   stock(id:string,remaining:number){return Menu.findOneAndUpdate({id},{$set:{remaining}},{new:true,projection:fields}).lean<MenuItem>().exec();}
 }

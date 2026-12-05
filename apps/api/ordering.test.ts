@@ -54,4 +54,20 @@ describe('Reservation boundaries',()=>{
     await k.post(url).send({action:'collect',paid:true,pickupCode:order.pickupCode}).expect(200);
     await k.post(url).send({action:'collect',paid:true,pickupCode:order.pickupCode}).expect(409);
   });
+  it('tracks pay-later dues and accepts one partial counter receipt',async()=>{
+    const app=make(),student=await login(app,'dues@campus.test'),kitchen=await login(app,'cashier@campus.test','kitchen');
+    const order=(await checkout(student,'dues')).body;
+    expect(order.balancePaise).toBe(order.totalPaise);
+    expect((await student.get('/api/me/dues')).body.orders[0].id).toBe(order.id);
+    const receipt=await kitchen.post('/api/staff/receipts').send({orderId:order.id,amountPaise:1000,reference:'R-1001'});
+    expect(receipt.status).toBe(201);
+    expect(receipt.body.order.balancePaise).toBe(order.totalPaise-1000);
+    expect((await student.get('/api/me/dues')).body.orders[0].paymentStatus).toBe('partially_paid');
+  });
+  it('rejects a stale kitchen transition version',async()=>{
+    const app=make(),student=await login(app,'version@campus.test'),kitchen=await login(app,'chef@campus.test','kitchen');
+    const order=(await checkout(student,'version')).body;
+    await kitchen.post('/api/kitchen/orders/'+order.id+'/status').send({action:'start',expectedVersion:0}).expect(200);
+    await kitchen.post('/api/kitchen/orders/'+order.id+'/status').send({action:'ready',expectedVersion:0}).expect(409);
+  });
 });
