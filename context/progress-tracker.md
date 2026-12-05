@@ -76,6 +76,8 @@ Establish the shared contracts package, configure the transaction-capable develo
 
 ## Session Notes
 
+| 2026-12-05 | Implemented specification slice for pay-later balances, student dues, partial counter receipts, versioned kitchen ETA updates and pickup PIN labeling | `npm.cmd run typecheck` passed; `npm.cmd test` passed 11/11 after elevated Vitest run | Hosted payment links, QR rendering, cancellation review workflow and operational closeout reporting remain planned |
+
 | Date | Change | Evidence | Next action |
 | --- | --- | --- | --- |
 | 2026-12-05 | Adapted the uploaded reference set to campus food ordering | Seven Markdown documents define the pilot and its checks | Foundation milestone |
