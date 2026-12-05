@@ -17,5 +17,6 @@ export async function loadWorkspace(role:Role){
     request<MenuResponse>('/menu'),
     role==='admin'?Promise.resolve({orders:[] as Order[]}):request<{orders:Order[]}>(role==='kitchen'?'/kitchen/orders':'/orders/mine')
   ]);
-  return {data,orders:orders.orders};
+  const dues=role==='student'?(await request<{orders:Order[]}>('/me/dues')).orders:[];
+  return {data,orders:orders.orders,dues};
 }

@@ -1,10 +1,10 @@
 import type { MenuItem, Order, Slot } from '../shared/types.js';
 
 export const seedMenu: MenuItem[] = [
-  { id: 'dosa', name: 'Masala dosa', description: 'Crisp dosa, potato masala, sambar and chutney', pricePaise: 8500, remaining: 18, vegetarian: true },
-  { id: 'thali', name: 'South Indian thali', description: 'Rice, two curries, dal, curd and seasonal sides', pricePaise: 12000, remaining: 10, vegetarian: true },
-  { id: 'lemon-rice', name: 'Lemon rice bowl', description: 'Tempered rice with peanuts, papad and seasonal pickle', pricePaise: 6500, remaining: 24, vegetarian: true },
-  { id: 'coffee', name: 'Filter coffee', description: 'Freshly brewed South Indian filter coffee', pricePaise: 3000, remaining: 40, vegetarian: true },
+  { id: 'dosa', name: 'Masala dosa', description: 'Crisp dosa, potato masala, sambar and chutney', pricePaise: 8500, remaining: 18, vegetarian: true, meal:'breakfast', portion:'regular', allergens:['milk'], options:[{id:'large',label:'Large portion',extraPaise:1500}] },
+  { id: 'thali', name: 'South Indian thali', description: 'Rice, two curries, dal, curd and seasonal sides', pricePaise: 12000, remaining: 10, vegetarian: true, meal:'lunch', portion:'regular', allergens:['milk'] },
+  { id: 'lemon-rice', name: 'Lemon rice bowl', description: 'Tempered rice with peanuts, papad and seasonal pickle', pricePaise: 6500, remaining: 24, vegetarian: true, meal:'lunch', portion:'regular', allergens:['peanuts'] },
+  { id: 'coffee', name: 'Filter coffee', description: 'Freshly brewed South Indian filter coffee', pricePaise: 3000, remaining: 40, vegetarian: true, meal:'snacks', portion:'regular', allergens:['milk'] },
 ];
 export const seedSlots: Slot[] = [
   { id: 'slot-1200', label: '12:00 - 12:20', capacity: 20, reserved: 11 },

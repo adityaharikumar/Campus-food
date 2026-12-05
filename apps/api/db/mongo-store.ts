@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
+import { randomUUID } from 'node:crypto';
 import { MenuItemModel as Menu, SlotModel as Slots, OrderModel as Orders } from './models.js';
-import { active, invalidState, newOrder, notFound, prior, replay, slotFull, stockChanged } from './domain.js';
+import { active, conflict, forbidden, invalidState, newOrder, notFound, prior, replay, slotFull, stockChanged } from './domain.js';
 import type { Conflict, Line, Store } from './domain.js';
 import type { MenuItem, Order, Slot, OrderStatus } from '../shared/types.js';
 import type { User } from '../features/session/routes.js';
@@ -59,9 +60,10 @@ export class MongoStore implements Store {
       return order;
     });
   }
-  async transition(id:string,status:OrderStatus,code?:string,expectedVersion?:number,eta?:string){
+  async transition(id:string,status:OrderStatus,code?:string,expectedVersion?:number,eta?:string,_reason?:string,packedItemIds?:string[]){
     const filter={id,status:prior[status],...(status==='collected'?{pickupCode:code}:{}),...(expectedVersion===undefined?{}:{version:expectedVersion})};
-    return await Orders.findOneAndUpdate(filter,{$set:{status,lastKitchenUpdate:new Date().toISOString(),...(eta?{expectedReadyAt:eta}:{})},$inc:{version:1}},{new:true,projection:fields}).lean<Order>() ?? invalidState();
+    if(status==='ready' && packedItemIds && packedItemIds.length===0) return {code:'PACKING_INCOMPLETE',message:'Pack every item before marking the order ready.'};
+    return await Orders.findOneAndUpdate(filter,{$set:{status,lastKitchenUpdate:new Date().toISOString(),...(eta?{expectedReadyAt:eta}:{}),...(packedItemIds?{packedItemIds}: {})},$inc:{version:1}},{new:true,projection:fields}).lean<Order>() ?? invalidState();
   }
   async dues(owner:string){return Orders.find({ownerId:owner,balancePaise:{$gt:0}},fields).sort({createdAt:-1}).lean<Order[]>().exec();}
   async receipt(orderId:string,amountPaise:number,_actor:string,_reference:string){
@@ -69,5 +71,13 @@ export class MongoStore implements Store {
     if(order){const paymentStatus=order.balancePaise===0?'paid':'partially_paid'; const updated=await Orders.findOneAndUpdate({id:order.id},{$set:{paymentStatus}},{new:true,projection:fields}).lean<Order>(); return updated ?? invalidState();}
     return (await Orders.exists({id:orderId}))?{code:'PAYMENT_EXCEEDS_BALANCE',message:'Payment exceeds the open balance.'}:notFound();
   }
+  async detail(id:string,owner?:string){const order=await Orders.findOne({id},fields).lean<Order>();if(!order)return notFound();if(owner&&order.ownerId!==owner)return forbidden();return order;}
+  async requestCancellation(id:string,owner:string,reason:string){const order=await Orders.findOne({id,ownerId:owner},fields).lean<Order>();if(!order)return notFound();if(order.status==='cancelled'||order.status==='collected')return invalidState();return {id:'CR-'+randomUUID(),orderId:id,reason,status:'requested'};}
+  async adminCancel(id:string,actor:string,reason:string){const order=await Orders.findOneAndUpdate({id,status:{$nin:['collected','cancelled']}},{$set:{status:'cancelled'},$push:{timeline:{at:new Date().toISOString(),actor,type:'admin_cancelled',status:'cancelled',message:reason}}},{new:true,projection:fields}).lean<Order>();if(!order)return invalidState();return order;}
+  async createPaymentLink(id:string,owner:string){const token=randomUUID();const expiresAt=new Date(Date.now()+30*60*1000).toISOString();const order=await Orders.findOneAndUpdate({id,ownerId:owner,balancePaise:{$gt:0}},{$set:{paymentLinkToken:token,paymentLinkExpiresAt:expiresAt}},{new:true,projection:fields}).lean<Order>();if(!order)return notFound();return {id:token,url:`/pay/${token}`,expiresAt};}
+  async settlePaymentLink(token:string,reference:string){const order=await Orders.findOneAndUpdate({paymentLinkToken:token,paymentLinkExpiresAt:{$gt:new Date().toISOString()},balancePaise:{$gt:0}},{$set:{balancePaise:0,paymentStatus:'paid',paymentLinkToken:undefined,paymentLinkExpiresAt:undefined},$push:{timeline:{at:new Date().toISOString(),actor:'provider',type:'payment',message:reference}}},{new:true,projection:fields}).lean<Order>();return order??conflict('PAYMENT_LINK_EXPIRED','This payment link has expired or was already settled.');}
+  async pauseSlot(id:string,reason:string){return await Slots.findOneAndUpdate({id},{$set:{paused:true,pauseReason:reason}},{new:true,projection:fields}).lean<Slot>()??conflict('SLOT_NOT_FOUND','Pickup slot not found.');}
+  async issue(orderId:string,owner:string,kind:'missing_item'|'delay'|'collection',message:string,itemId?:string){const order=await Orders.exists({id:orderId,ownerId:owner});if(!order)return notFound();return {id:'IS-'+randomUUID(),orderId,kind,message,itemId,status:'open'};}
+  async closeout(){const [collected,paid,open,cancelled]=await Promise.all([Orders.countDocuments({status:'collected'}),Orders.aggregate([{$match:{paymentStatus:'paid'}},{$group:{_id:null,total:{$sum:'$totalPaise'}}}]),Orders.aggregate([{$group:{_id:null,total:{$sum:'$balancePaise'}}}]),Orders.countDocuments({status:'cancelled'})]);return {collections:collected,onlinePayments:paid[0]?.total??0,outstanding:open[0]?.total??0,cancelled};}
   stock(id:string,remaining:number){return Menu.findOneAndUpdate({id},{$set:{remaining}},{new:true,projection:fields}).lean<MenuItem>().exec();}
 }

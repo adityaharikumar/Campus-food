@@ -1,8 +1,12 @@
 export type Role = 'student' | 'kitchen' | 'admin';
-export type MenuItem = { id: string; name: string; description: string; pricePaise: number; remaining: number; vegetarian: boolean };
-export type Slot = { id: string; label: string; capacity: number; reserved: number; closesAt?: string };
+export type MealType = 'breakfast' | 'lunch' | 'snacks' | 'dinner';
+export type MenuItem = { id: string; name: string; description: string; pricePaise: number; remaining: number; vegetarian: boolean; meal?: MealType; portion?: string; allergens?: string[]; options?: Array<{ id: string; label: string; extraPaise: number }> };
+export type Slot = { id: string; label: string; capacity: number; reserved: number; opensAt?: string; closesAt?: string; cutoffAt?: string; paused?: boolean; pauseReason?: string };
 export type OrderStatus = 'confirmed' | 'preparing' | 'ready' | 'collected' | 'cancelled' | 'no_show';
 export type PaymentStatus = 'paid' | 'due' | 'partially_paid' | 'waived';
-export type Order = { id: string; student: string; status: OrderStatus; totalPaise: number; balancePaise: number; paymentStatus: PaymentStatus; dueAt?: string; slot: Slot; counter: string; pickupCode: string; createdAt: string; expectedReadyAt?: string; lastKitchenUpdate?: string; version: number; items: Array<MenuItem & { quantity: number }> };
+export type OrderEvent = { at: string; actor: string; type: string; message?: string; status?: OrderStatus };
+export type Order = { id: string; student: string; ownerId?: string; status: OrderStatus; totalPaise: number; balancePaise: number; paymentStatus: PaymentStatus; dueAt?: string; slot: Slot; counter: string; pickupCode: string; pickupTokenVersion?: number; createdAt: string; expectedReadyAt?: string; lastKitchenUpdate?: string; version: number; packedItemIds?: string[]; cancellationDeadline?: string; timeline?: OrderEvent[]; items: Array<MenuItem & { quantity: number }> };
 export type PaymentEntry = { id: string; orderId: string; amountPaise: number; method: 'counter' | 'online' | 'waiver' | 'refund'; actor: string; reference: string; createdAt: string };
+export type CancellationRequest = { id: string; orderId: string; reason: string; status: 'requested' | 'approved' | 'rejected'; createdAt: string; reviewedAt?: string };
+export type OrderIssue = { id: string; orderId: string; itemId?: string; kind: 'missing_item' | 'delay' | 'collection'; message: string; status: 'open' | 'resolved'; createdAt: string; resolution?: string };
 export type MenuResponse = { canteen: string; serviceDate: string; timeZone?: string; menu: MenuItem[]; slots: Slot[] };

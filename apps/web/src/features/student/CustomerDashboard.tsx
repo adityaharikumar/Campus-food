@@ -8,13 +8,14 @@ type Draft={cart:Record<string,number>;slotId:string;attempt?:{body:string;key:s
 export default function CustomerDashboard({user}:{user:User}){
   const storage='campus-food:cart:'+user.id;
   const [draft,setDraft]=useState<Draft>(()=>{try{const saved=JSON.parse(sessionStorage.getItem(storage)??'null');if(saved?.cart && typeof saved.slotId==='string')return saved;}catch{}return {cart:{},slotId:''};});
-  const [data,setData]=useState<MenuResponse|null>(null),[orders,setOrders]=useState<Order[]>([]);
+  const [data,setData]=useState<MenuResponse|null>(null),[orders,setOrders]=useState<Order[]>([]),[dues,setDues]=useState<Order[]>([]);
+  const [paymentChoice,setPaymentChoice]=useState<'pay_later'|'pay_at_counter'>('pay_later');
   const [confirmed,setConfirmed]=useState<Order|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);
   const submitting=useRef(false),requestId=useRef(0);
   const persist=(next:Draft)=>{sessionStorage.setItem(storage,JSON.stringify(next));setDraft(next);};
   const refresh=useCallback(async()=>{
     const id=++requestId.current;
-    try{const w=await loadWorkspace(user.role);if(id===requestId.current){setData(w.data);setOrders(w.orders);}}
+    try{const w=await loadWorkspace(user.role);if(id===requestId.current){setData(w.data);setOrders(w.orders);setDues(w.dues);}}
     catch(e){if(id===requestId.current)setError(message(e));}
   },[user.role]);
   useEffect(()=>{void refresh();const t=setInterval(()=>{if(!document.hidden)void refresh();},user.role==='kitchen'?10000:30000);
@@ -30,7 +31,7 @@ export default function CustomerDashboard({user}:{user:User}){
     if(submitting.current)return;
     submitting.current=true;setBusy(true);setError('');
     try{
-      const payload={slotId,items:cartLines.map(({id,quantity})=>({id,quantity})).sort((a,b)=>a.id.localeCompare(b.id))};
+      const payload={slotId,paymentChoice,items:cartLines.map(({id,quantity})=>({id,quantity})).sort((a,b)=>a.id.localeCompare(b.id))};
       const body=JSON.stringify(payload);
       const key=draft.attempt?.body===body?draft.attempt.key:crypto.randomUUID();
       persist({...draft,slotId,attempt:{body,key}});
@@ -45,5 +46,5 @@ export default function CustomerDashboard({user}:{user:User}){
   if(confirmed)return <ConfirmationCard order={confirmed} onBack={()=>{setConfirmed(null);void refresh();}}/>;
   return <><div className="content">{error&&<div className="alert" role="alert">{error}<button className="text-button" onClick={()=>{setError('');void refresh();}}>Refresh</button></div>}
     {!data?<p role="status">Loading workspace…</p> : 
-      <StudentWorkspace data={data} cart={draft.cart} cartLines={cartLines} slotId={slotId} setSlotId={id=>{if(!submitting.current)persist({...draft,slotId:id,attempt:undefined});}} total={cartLines.reduce((sum,i)=>sum+i.pricePaise*i.quantity,0)} changeQty={changeQty} placeOrder={placeOrder} busy={busy} orders={orders} onCancel={id=>mutate('/orders/'+id+'/cancel')}/>}</div></>;
+      <StudentWorkspace data={data} cart={draft.cart} cartLines={cartLines} slotId={slotId} setSlotId={id=>{if(!submitting.current)persist({...draft,slotId:id,attempt:undefined});}} total={cartLines.reduce((sum,i)=>sum+i.pricePaise*i.quantity,0)} changeQty={changeQty} placeOrder={placeOrder} busy={busy} paymentChoice={paymentChoice} setPaymentChoice={setPaymentChoice} orders={orders} dues={dues} onCancel={id=>mutate('/orders/'+id+'/cancel')} onCancelRequest={id=>mutate('/orders/'+id+'/cancellation-requests',{reason:'Please review this cancellation request.'})} onIssue={id=>mutate('/orders/'+id+'/issues',{kind:'collection',message:'I need help with this order.'})} onPaymentLink={async id=>{try{const link=await post<{url:string}>('/orders/'+id+'/payment-links');setError(`Payment link ready: ${link.url}`);}catch(e){setError(message(e));}}}/>}</div></>;
 }

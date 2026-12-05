@@ -70,4 +70,30 @@ describe('Reservation boundaries',()=>{
     await kitchen.post('/api/kitchen/orders/'+order.id+'/status').send({action:'start',expectedVersion:0}).expect(200);
     await kitchen.post('/api/kitchen/orders/'+order.id+'/status').send({action:'ready',expectedVersion:0}).expect(409);
   });
+  it('supports order detail, cancellation help, issue reporting and one-time payment links',async()=>{
+    const app=make(),student=await login(app,'recovery@campus.test');
+    const order=(await checkout(student,'recovery')).body;
+    expect((await student.get('/api/orders/'+order.id)).body.id).toBe(order.id);
+    await student.post('/api/orders/'+order.id+'/cancellation-requests').send({reason:'My class schedule changed.'}).expect(201);
+    await student.post('/api/orders/'+order.id+'/issues').send({kind:'delay',message:'The ready estimate has passed.'}).expect(201);
+    const link=await student.post('/api/orders/'+order.id+'/payment-links').expect(201);
+    expect(link.body.url).toContain('/pay/');
+    await request(app).post('/api/payments/webhook').send({token:link.body.id,providerReference:'provider-1'}).expect(200);
+    expect((await student.get('/api/me/dues')).body.orders).toHaveLength(0);
+    await request(app).post('/api/payments/webhook').send({token:link.body.id,providerReference:'provider-1'}).expect(409);
+  });
+  it('lets an assigned admin pause a slot and close out the canteen',async()=>{
+    const app=make(),student=await login(app,'paused@campus.test'),admin=await login(app,'ops@campus.test','admin');
+    await admin.post('/api/admin/slots/slot-1240/pause').send({reason:'Kitchen delay'}).expect(200);
+    await checkout(student,'paused',{...cart}).then(result=>expect(result.status).toBe(409));
+    const closeout=await admin.get('/api/admin/closeout').expect(200);
+    expect(closeout.body).toHaveProperty('outstanding');
+  });
+  it('requires every line item to be packed before a multi-item ticket is ready',async()=>{
+    const app=make(),student=await login(app,'packing@campus.test'),kitchen=await login(app,'packing-chef@campus.test','kitchen');
+    const order=(await checkout(student,'packing',{slotId:'slot-1200',items:[{id:'coffee',quantity:1},{id:'dosa',quantity:1}]})).body;
+    await kitchen.post('/api/kitchen/orders/'+order.id+'/status').send({action:'start',expectedVersion:0}).expect(200);
+    await kitchen.post('/api/kitchen/orders/'+order.id+'/status').send({action:'ready',expectedVersion:1,packedItemIds:['coffee']}).expect(409);
+    await kitchen.post('/api/kitchen/orders/'+order.id+'/status').send({action:'ready',expectedVersion:1,packedItemIds:['coffee','dosa']}).expect(200);
+  });
 });
